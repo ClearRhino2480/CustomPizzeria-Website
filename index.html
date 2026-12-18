@@ -2,34 +2,144 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>CustomPizzeria Minecraft Server</title>
-  <style>
-    body {
-      background: #101010;
-      color: white;
-      font-family: Arial, sans-serif;
-      text-align: center;
-      padding: 60px 20px;
-    }
-    h1 { color: #00ff77; }
-    .server {
-      background: #222;
-      padding: 25px;
-      border-radius: 15px;
-      max-width: 450px;
-      margin: 30px auto;
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CustomPizzeria Server Manager</title>
+<style>
+body {
+  background:#101010;
+  color:white;
+  font-family:Arial,sans-serif;
+  margin:0;
+  padding:25px;
+}
+h1 {color:#00ff77;text-align:center}
+h2 {text-align:center}
+.servers {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(240px,1fr));
+  gap:18px;
+  max-width:1000px;
+  margin:30px auto;
+}
+.server {
+  background:#222;
+  padding:22px;
+  border-radius:15px;
+  text-align:center;
+}
+.status {color:#ff5555}
+button {
+  padding:11px 18px;
+  margin:5px;
+  border:0;
+  border-radius:8px;
+  cursor:pointer;
+  color:white;
+  font-weight:bold;
+}
+.start {background:#159447}
+.stop {background:#c83232}
+.upload {background:#2367c9}
+.panel {
+  background:#222;
+  padding:22px;
+  border-radius:15px;
+  max-width:600px;
+  margin:25px auto;
+  text-align:center;
+}
+input {margin:15px;color:white}
+small {color:#aaa}
+</style>
 </head>
 <body>
-  <h1>🍕 CustomPizzeria</h1>
-  <h2>Minecraft Server</h2>
-  <div class="server">
-    <h3>Welcome!</h3>
-    <p>Java + Bedrock Multiplayer</p>
-    <p>Server status: Coming Soon</p>
-  </div>
+
+<h1>🍕 CustomPizzeria</h1>
+<h2>Minecraft Server Manager</h2>
+
+<div class="servers" id="servers"></div>
+
+<div class="panel">
+  <h2>📁 Plugin & World Upload</h2>
+  <select id="destination">
+    <option value="velocity">Velocity</option>
+    <option value="lobby">Lobby</option>
+    <option value="fnaf1">FNAF 1</option>
+    <option value="fnaf2">FNAF 2</option>
+    <option value="fnaf3">FNAF 3</option>
+    <option value="minigames">Minigames</option>
+  </select>
+  <br>
+  <input type="file" id="file">
+  <br>
+  <button class="upload" onclick="uploadFile()">Upload File</button>
+  <p id="uploadStatus">Waiting for upload</p>
+</div>
+
+<script>
+const serverNames = [
+  "Velocity", "Lobby", "FNAF 1",
+  "FNAF 2", "FNAF 3", "Minigames"
+];
+
+const servers = document.getElementById("servers");
+
+serverNames.forEach(name => {
+  const id = name.toLowerCase().replaceAll(" ","");
+  const card = document.createElement("div");
+  card.className = "server";
+  card.innerHTML = `
+    <h3>${name}</h3>
+    <p class="status" id="${id}-status">Checking connection...</p>
+    <button class="start" onclick="control('${id}','start')">▶ Start</button>
+    <button class="stop" onclick="control('${id}','stop')">■ Stop</button>
+  `;
+  servers.appendChild(card);
+});
+
+// These controls need a secure PC controller.
+async function control(server, action) {
+  try {
+    const response = await fetch(
+      "/api/servers/" + server + "/" + action,
+      {method:"POST"}
+    );
+    if (!response.ok) throw new Error("Controller unavailable");
+    document.getElementById(server+"-status").textContent =
+      action === "start" ? "Starting..." : "Stopping...";
+  } catch(error) {
+    alert("PC controller is not connected yet.");
+  }
+}
+
+async function uploadFile() {
+  const file = document.getElementById("file").files[0];
+  if (!file) {
+    alert("Choose a file first!");
+    return;
+  }
+
+  const form = new FormData();
+  form.append("file",file);
+  form.append("destination",
+    document.getElementById("destination").value);
+
+  try {
+    const response = await fetch("/api/upload", {
+      method:"POST",
+      body:form
+    });
+    if (!response.ok) throw new Error("Upload failed");
+    document.getElementById("uploadStatus").textContent =
+      "Upload successful!";
+  } catch(error) {
+    document.getElementById("uploadStatus").textContent =
+      "Upload controller not connected yet.";
+  }
+}
+</script>
+
 </body>
 </html>
+
